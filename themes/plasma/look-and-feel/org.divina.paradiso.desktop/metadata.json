@@ -1,0 +1,20 @@
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Email": "",
+                "Name": "Divina Commedia Rice"
+            }
+        ],
+        "Category": "Global Themes",
+        "Description": "Tema global inspirado en la Divina Comedia y los grabados de Durero. Paradiso — L'amor che move il sole e l'altre stelle.",
+        "Description[en]": "Global theme inspired by the Divine Comedy and Dürer engravings. Paradiso — L'amor che move il sole e l'altre stelle.",
+        "EnabledByDefault": false,
+        "Id": "org.divina.paradiso.desktop",
+        "License": "GPL-3.0-or-later",
+        "Name": "Divina · Paradiso",
+        "Name[es]": "Divina · Paradiso",
+        "Version": "1.0"
+    }
+}

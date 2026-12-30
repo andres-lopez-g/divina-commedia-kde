@@ -1,0 +1,18 @@
+{
+    "KPackageStructure": "Plasma/Theme",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Email": "",
+                "Name": "Divina Commedia Rice"
+            }
+        ],
+        "Category": "Plasma Theme",
+        "Description": "Divina · Paradiso — L'amor che move il sole e l'altre stelle.",
+        "Id": "DivinaParadiso",
+        "License": "GPL-3.0-or-later",
+        "Name": "Divina · Paradiso",
+        "Version": "1.0"
+    },
+    "X-Plasma-API": "5.0"
+}

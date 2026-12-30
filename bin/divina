@@ -1,0 +1,161 @@
+#!/usr/bin/env bash
+# divina — switch between the three cantos of the Divina Commedia KDE rice.
+set -euo pipefail
+
+DATA="$HOME/.local/share"
+STATE_DIR="$HOME/.local/state/divina-commedia"
+BACKUP_DIR="$STATE_DIR/backup"
+
+declare -A NAMES=( [inferno]=Inferno [purgatorio]=Purgatorio [paradiso]=Paradiso )
+
+qconf() { # group key value [file]
+  kwriteconfig6 --file "${4:-kdeglobals}" --group "$1" --key "$2" "$3"
+}
+
+apply_fonts() {
+  qconf General font "Inter,10,-1,5,50,0,0,0,0,0"
+  qconf General fixed "JetBrainsMono Nerd Font,10,-1,5,50,0,0,0,0,0"
+  qconf General menuFont "Inter,10,-1,5,50,0,0,0,0,0"
+  qconf General toolBarFont "Inter,10,-1,5,50,0,0,0,0,0"
+  qconf General smallestReadableFont "Inter,9,-1,5,50,0,0,0,0,0"
+  qconf WM activeFont "Cinzel,11,-1,5,50,0,0,0,0,0"
+  qconf WM inactiveFont "Cinzel,11,-1,5,50,0,0,0,0,0"
+}
+
+apply_canto() {
+  local key="$1" name="${NAMES[$1]}" id="Divina${NAMES[$1]}"
+  local lf="org.divina.${key}.desktop"
+  local cursor icons
+  case "$key" in
+    inferno)    cursor="Bibata-Modern-Amber";   icons="Papirus-Dark" ;;
+    purgatorio) cursor="Bibata-Modern-Classic"; icons="Papirus-Dark" ;;
+    paradiso)   cursor="Bibata-Modern-Classic"; icons="Papirus-Light" ;;
+  esac
+
+  # 1. full look and feel (colour scheme, Plasma theme, icons, cursors, decorations, wallpaper)
+  plasma-apply-lookandfeel -a "$lf" >/dev/null
+  # 2. re-assert the pieces that matter (and pick up updates live)
+  plasma-apply-colorscheme "$id" >/dev/null 2>&1 || true
+  plasma-apply-desktoptheme "$id" >/dev/null 2>&1 || true
+  qconf General ColorScheme "$id"
+  qconf KDE LookAndFeelPackage "$lf"
+  qconf KDE widgetStyle Breeze
+  qconf Icons Theme "$icons"
+  qconf General Theme "$icons"
+  qconf org.kde.kdecoration2 library org.kde.breeze kwinrc
+  qconf org.kde.kdecoration2 theme Breeze kwinrc
+  # 3. typography
+  apply_fonts
+  qconf General font "Inter,10,-1,5,50,0,0,0,0,0"
+  # 4. wallpaper (installed package file, via the official helper so every
+  #    containment config key and the live desktop are updated consistently)
+  local wp="$DATA/wallpapers/$id/contents/images/1920x1080.png"
+  if [ -f "$wp" ]; then
+    plasma-apply-wallpaperimage "$wp" >/dev/null 2>&1 || true
+    qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript \
+      "var ds = desktops(); for (var i = 0; i < ds.length; i++) { ds[i].wallpaperPlugin = 'org.kde.image'; ds[i].currentConfigGroup = ['/Wallpaper/org.kde.image/General']; ds[i].writeConfig('Image', 'file://$wp'); ds[i].currentConfigGroup = ['Wallpaper', 'org.kde.image', 'General']; ds[i].writeConfig('Image', 'file://$wp'); }" >/dev/null 2>&1 || true
+  fi
+  # 5. launcher icon
+  qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript \
+    'var ps = panels(); for (var i = 0; i < ps.length; i++) { var ws = ps[i].widgets(); for (var j = 0; j < ws.length; j++) { if (ws[j].type == "org.kde.plasma.kickoff") { ws[j].currentConfigGroup = ["/Configuration/General"]; ws[j].writeConfig("icon", "divina-launcher"); } } }' >/dev/null 2>&1 || true
+  # 6. Konsole profile
+  if [ -f "$HOME/.config/konsolerc" ]; then
+    kv=$(grep -E '^DefaultProfile=' "$HOME/.config/konsolerc" | head -1 || true)
+    if [ -n "$kv" ]; then
+      sed -i "s|^DefaultProfile=.*|DefaultProfile=${id}.profile|" "$HOME/.config/konsolerc"
+    else
+      kwriteconfig6 --file konsolerc --group "Desktop Entry" --key DefaultProfile "${id}.profile"
+    fi
+  else
+    kwriteconfig6 --file konsolerc --group "Desktop Entry" --key DefaultProfile "${id}.profile"
+  fi
+  # 7. KWin / session refresh
+  qdbus6 org.kde.KWin /KWin reconfigure >/dev/null 2>&1 || true
+  mkdir -p "$STATE_DIR"
+  echo "$key" > "$STATE_DIR/current"
+  echo "Aplicado: Divina · ${name} (${lf})"
+}
+
+apply_layout() {
+  local key="${1:-}"
+  [ -z "$key" ] && key="$(cat "$STATE_DIR/current" 2>/dev/null || echo inferno)"
+  case "$key" in inferno|purgatorio|paradiso) ;; *) echo "Canto desconocido: $key" >&2; exit 2 ;; esac
+  local lf="org.divina.${key}.desktop"
+  local js="$DATA/plasma/look-and-feel/$lf/contents/layouts/org.kde.plasma.desktop-layout.js"
+  if [ ! -f "$js" ]; then
+    echo "No encuentro $js — ejecuta primero install.sh" >&2
+    exit 1
+  fi
+  qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$(cat "$js")" >/dev/null 2>&1 || true
+  echo "Layout aplicado (barra superior flotante + dock inferior)."
+}
+
+clean_desktop() {
+  local mode="${1:-hide}" dir="$HOME/.local/share/divina-commedia/empty-desktop"
+  mkdir -p "$dir"
+  local js
+  if [ "$mode" = "show" ]; then
+    js="var d = desktops()[0]; d.currentConfigGroup = ['General']; d.writeConfig('url', 'desktop:/'); d.writeConfig('labelMode', 1); d.reloadConfig();"
+  else
+    js="var d = desktops()[0]; d.currentConfigGroup = ['General']; d.writeConfig('url', 'file://$dir'); d.writeConfig('labelMode', 0); d.reloadConfig();"
+  fi
+  qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$js" >/dev/null 2>&1 || true
+  if [ "$mode" = "show" ]; then echo "Iconos del escritorio visibles."; else echo "Iconos del escritorio ocultos (escritorio limpio)."; fi
+}
+
+status() {
+  local cur="—"
+  [ -f "$STATE_DIR/current" ] && cur="$(cat "$STATE_DIR/current")"
+  echo "Divina Commedia rice — canto actual: ${cur}"
+  echo "Disponibles: inferno, purgatorio, paradiso"
+  echo "  kdeglobals ColorScheme = $(kreadconfig6 --file kdeglobals --group General --key ColorScheme 2>/dev/null || true)"
+  echo "  Plasma theme          = $(kreadconfig6 --file plasmarc --group Theme --key name 2>/dev/null || true)"
+  echo "  Look and feel         = $(kreadconfig6 --file kdeglobals --group KDE --key LookAndFeelPackage 2>/dev/null || true)"
+}
+
+restore() {
+  if [ ! -d "$BACKUP_DIR" ]; then
+    echo "No hay copia de seguridad en $BACKUP_DIR" >&2
+    exit 1
+  fi
+  local files=(kdeglobals plasmarc kwinrc konsolerc plasma-org.kde.plasma.desktop-appletsrc plasmashellrc kscreenlockerrc)
+  for f in "${files[@]}"; do
+    [ -f "$BACKUP_DIR/$f" ] && cp -f "$BACKUP_DIR/$f" "$HOME/.config/$f"
+  done
+  echo "Restaurado el respaldo de $BACKUP_DIR. Reinicia la sesión o Plasma para verlo."
+}
+
+backup() {
+  mkdir -p "$BACKUP_DIR"
+  local files=(kdeglobals plasmarc kwinrc konsolerc plasma-org.kde.plasma.desktop-appletsrc plasmashellrc kscreenlockerrc)
+  for f in "${files[@]}"; do
+    [ -f "$HOME/.config/$f" ] && cp -f "$HOME/.config/$f" "$BACKUP_DIR/$f"
+  done
+  echo "Respaldo guardado en $BACKUP_DIR"
+}
+
+case "${1:-status}" in
+  inferno|purgatorio|paradiso) apply_canto "$1" ;;
+  status) status ;;
+  layout) apply_layout "${2:-}" ;;
+  clean-desktop) clean_desktop hide ;;
+  show-desktop) clean_desktop show ;;
+  backup) backup ;;
+  restore) restore ;;
+  -h|--help|help)
+    cat <<EOF
+Uso: divina <canto>
+
+  divina inferno      aplica el tema Divina · Inferno
+  divina purgatorio   aplica el tema Divina · Purgatorio
+  divina paradiso     aplica el tema Divina · Paradiso
+  divina layout       recrea la barra superior y el dock (reinicia los paneles)
+  divina clean-desktop  oculta los iconos del escritorio (fondo limpio)
+  divina show-desktop   vuelve a mostrar los iconos del escritorio
+  divina status       muestra qué canto está activo
+  divina backup       guarda la configuración KDE actual
+  divina restore      restaura la configuración guardada
+EOF
+    ;;
+  *) echo "Canto desconocido: $1 (usa: inferno | purgatorio | paradiso)" >&2; exit 2 ;;
+esac

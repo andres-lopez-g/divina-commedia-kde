@@ -1,0 +1,18 @@
+{
+    "KPackageStructure": "Plasma/Theme",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Email": "",
+                "Name": "Divina Commedia Rice"
+            }
+        ],
+        "Category": "Plasma Theme",
+        "Description": "Divina · Purgatorio — Per correr miglior acque alza le vele omai la navicella del mio ingegno.",
+        "Id": "DivinaPurgatorio",
+        "License": "GPL-3.0-or-later",
+        "Name": "Divina · Purgatorio",
+        "Version": "1.0"
+    },
+    "X-Plasma-API": "5.0"
+}

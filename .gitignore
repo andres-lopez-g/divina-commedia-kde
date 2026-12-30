@@ -1,0 +1,15 @@
+# local backups / personal configuration
+backup/
+
+# generated intermediates
+src/wallpaper_layers/
+src/wallpapers_svg/
+src/engravings-small/
+__pycache__/
+*.pyc
+*.pyo
+.goutputstream-*
+
+# editor / OS noise
+.DS_Store
+*.swp

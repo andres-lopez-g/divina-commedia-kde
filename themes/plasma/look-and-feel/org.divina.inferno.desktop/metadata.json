@@ -1,0 +1,20 @@
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Email": "",
+                "Name": "Divina Commedia Rice"
+            }
+        ],
+        "Category": "Global Themes",
+        "Description": "Tema global inspirado en la Divina Comedia y los grabados de Durero. Inferno — Lasciate ogne speranza, voi ch'intrate.",
+        "Description[en]": "Global theme inspired by the Divine Comedy and Dürer engravings. Inferno — Lasciate ogne speranza, voi ch'intrate.",
+        "EnabledByDefault": false,
+        "Id": "org.divina.inferno.desktop",
+        "License": "GPL-3.0-or-later",
+        "Name": "Divina · Inferno",
+        "Name[es]": "Divina · Inferno",
+        "Version": "1.0"
+    }
+}

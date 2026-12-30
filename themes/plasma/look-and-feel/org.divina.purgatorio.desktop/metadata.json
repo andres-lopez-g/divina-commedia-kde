@@ -1,0 +1,20 @@
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Email": "",
+                "Name": "Divina Commedia Rice"
+            }
+        ],
+        "Category": "Global Themes",
+        "Description": "Tema global inspirado en la Divina Comedia y los grabados de Durero. Purgatorio — Per correr miglior acque alza le vele omai la navicella del mio ingegno.",
+        "Description[en]": "Global theme inspired by the Divine Comedy and Dürer engravings. Purgatorio — Per correr miglior acque alza le vele omai la navicella del mio ingegno.",
+        "EnabledByDefault": false,
+        "Id": "org.divina.purgatorio.desktop",
+        "License": "GPL-3.0-or-later",
+        "Name": "Divina · Purgatorio",
+        "Name[es]": "Divina · Purgatorio",
+        "Version": "1.0"
+    }
+}
